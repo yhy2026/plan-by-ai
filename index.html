@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的任务管理器</title>
+    <style>
+        /* 默认配色变量 */
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1, h2 { text-align: center; color: var(--primary-color); }
+
+        /* 设置区域 */
+        .settings {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* 输入区域 */
+        .input-section {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        input, select, button {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.8; }
+
+        /* 任务列表布局 */
+        .task-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .task-columns { grid-template-columns: 1fr; }
+            .input-section { grid-template-columns: 1fr; }
+        }
+
+        .task-list {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            min-height: 200px;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .task-info { flex-grow: 1; }
+        .weight-badge {
+            font-size: 0.8em;
+            background: var(--primary-color);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 8px;
+        }
+
+        .actions button {
+            padding: 5px 10px;
+            margin-left: 5px;
+            font-size: 0.8em;
+        }
+
+        .delete-btn { background-color: #ff4d4d; }
+        .edit-btn { background-color: #ff9800; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>任务清单</h1>
+
+    <!-- 颜色调整 -->
+    <div class="settings">
+        <label>选择主题颜色：</label>
+        <input type="color" id="colorPicker" value="#4a90e2">
+    </div>
+
+    <!-- 任务输入 -->
+    <div class="input-section">
+        <input type="text" id="taskInput" placeholder="输入任务内容...">
+        <input type="number" id="weightInput" placeholder="权重 (数字)" title="权重越高越靠前">
+        <select id="typeInput">
+            <option value="daily">每日任务</option>
+            <option value="regular">常规任务</option>
+        </select>
+        <button onclick="addTask()">添加任务</button>
+    </div>
+
+    <!-- 任务展示 -->
+    <div class="task-columns">
+        <div>
+            <h2>📅 每日任务</h2>
+            <div id="dailyList" class="task-list"></div>
+        </div>
+        <div>
+            <h2>📝 常规任务</h2>
+            <div id="regularList" class="task-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+    let themeColor = localStorage.getItem('themeColor') || '#4a90e2';
+
+    // 初始化
+    window.onload = () => {
+        applyTheme(themeColor);
+        document.getElementById('colorPicker').value = themeColor;
+        renderTasks();
+    };
+
+    // 颜色调整
+    document.getElementById('colorPicker').addEventListener('input', (e) => {
+        applyTheme(e.target.value);
+    });
+
+    function applyTheme(color) {
+        document.documentElement.style.setProperty('--primary-color', color);
+        localStorage.setItem('themeColor', color);
+    }
+
+    // 添加任务
+    function addTask() {
+        const text = document.getElementById('taskInput').value;
+        const weight = parseInt(document.getElementById('weightInput').value) || 0;
+        const type = document.getElementById('typeInput').value;
+
+        if (!text) return alert("请输入内容");
+
+        const newTask = {
+            id: Date.now(),
+            text: text,
+            weight: weight,
+            type: type
+        };
+
+        tasks.push(newTask);
+        saveAndRender();
+        document.getElementById('taskInput').value = '';
+        document.getElementById('weightInput').value = '';
+    }
+
+    // 删除任务
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveAndRender();
+    }
+
+    // 修改任务
+    function editTask(id) {
+        const task = tasks.find(t => t.id === id);
+        const newText = prompt("修改任务内容", task.text);
+        const newWeight = prompt("修改权重", task.weight);
+        
+        if (newText !== null) task.text = newText;
+        if (newWeight !== null) task.weight = parseInt(newWeight) || 0;
+        
+        saveAndRender();
+    }
+
+    // 保存并刷新界面
+    function saveAndRender() {
+        // 排序：权重从大到小
+        tasks.sort((a, b) => b.weight - a.weight);
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+
+    // 渲染列表
+    function renderTasks() {
+        const dailyList = document.getElementById('dailyList');
+        const regularList = document.getElementById('regularList');
+        
+        dailyList.innerHTML = '';
+        regularList.innerHTML = '';
+
+        tasks.forEach(task => {
+            const item = document.createElement('div');
+            item.className = 'task-item';
+            item.innerHTML = `
+                <div class="task-info">
+                    ${task.text} <span class="weight-badge">权重: ${task.weight}</span>
+                </div>
+                <div class="actions">
+                    <button class="edit-btn" onclick="editTask(${task.id})">改</button>
+                    <button class="delete-btn" onclick="deleteTask(${task.id})">删</button>
+                </div>
+            `;
+
+            if (task.type === 'daily') {
+                dailyList.appendChild(item);
+            } else {
+                regularList.appendChild(item);
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
