@@ -3,257 +3,331 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的任务管理器</title>
+    <title>任务大师 - 个人任务追踪</title>
     <style>
-        /* 默认配色变量 */
         :root {
             --primary-color: #4a90e2;
-            --bg-color: #f4f7f6;
+            --bg-color: #f0f2f5;
             --card-bg: #ffffff;
             --text-color: #333;
+            --success-color: #52c41a;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', system-ui, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             margin: 0;
-            padding: 20px;
-            transition: all 0.3s ease;
+            padding: 0;
+            transition: 0.3s;
         }
 
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        h1, h2 { text-align: center; color: var(--primary-color); }
-
-        /* 设置区域 */
-        .settings {
-            background: var(--card-bg);
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
+        /* 登录页样式 */
+        #auth-screen {
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
         }
 
-        /* 输入区域 */
-        .input-section {
-            background: var(--card-bg);
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr;
-            gap: 10px;
+        .auth-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            color: #333;
+            width: 300px;
+            text-align: center;
         }
 
-        input, select, button {
+        .auth-card input {
+            width: 90%;
+            margin: 10px 0;
             padding: 10px;
             border: 1px solid #ddd;
             border-radius: 4px;
-            outline: none;
         }
 
-        button {
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            cursor: pointer;
-            transition: opacity 0.2s;
+        /* 主界面样式 */
+        #main-app { display: none; padding: 20px; }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1000px;
+            margin: 0 auto 20px;
         }
 
-        button:hover { opacity: 0.8; }
+        .container { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
 
-        /* 任务列表布局 */
-        .task-columns {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
+        @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
 
-        @media (max-width: 600px) {
-            .task-columns { grid-template-columns: 1fr; }
-            .input-section { grid-template-columns: 1fr; }
-        }
-
-        .task-list {
+        .card {
             background: var(--card-bg);
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            min-height: 200px;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
         }
+
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .input-group input, .input-group select { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+
+        .btn { padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-guest { background: #8e8e8e; color: white; margin-top: 10px; width: 100%; }
+        .btn-logout { background: #ff4d4d; color: white; }
+        .btn-done { background: var(--success-color); color: white; font-size: 12px; }
 
         .task-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px;
-            border-bottom: 1px solid #eee;
-            animation: fadeIn 0.3s;
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
         }
 
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .weight-tag { background: #e6f7ff; color: #1890ff; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-left: 10px; }
 
-        .task-info { flex-grow: 1; }
-        .weight-badge {
-            font-size: 0.8em;
-            background: var(--primary-color);
-            color: white;
-            padding: 2px 6px;
-            border-radius: 10px;
-            margin-left: 8px;
-        }
-
-        .actions button {
+        /* 历史记录日历感样式 */
+        .history-date {
+            background: #f8f9fa;
             padding: 5px 10px;
-            margin-left: 5px;
-            font-size: 0.8em;
+            border-left: 4px solid var(--primary-color);
+            margin: 15px 0 5px;
+            font-weight: bold;
+            font-size: 14px;
         }
+        .history-item { font-size: 13px; color: #666; padding: 4px 10px; text-decoration: line-through; }
 
-        .delete-btn { background-color: #ff4d4d; }
-        .edit-btn { background-color: #ff9800; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>任务清单</h1>
-
-    <!-- 颜色调整 -->
-    <div class="settings">
-        <label>选择主题颜色：</label>
-        <input type="color" id="colorPicker" value="#4a90e2">
-    </div>
-
-    <!-- 任务输入 -->
-    <div class="input-section">
-        <input type="text" id="taskInput" placeholder="输入任务内容...">
-        <input type="number" id="weightInput" placeholder="权重 (数字)" title="权重越高越靠前">
-        <select id="typeInput">
-            <option value="daily">每日任务</option>
-            <option value="regular">常规任务</option>
-        </select>
-        <button onclick="addTask()">添加任务</button>
-    </div>
-
-    <!-- 任务展示 -->
-    <div class="task-columns">
-        <div>
-            <h2>📅 每日任务</h2>
-            <div id="dailyList" class="task-list"></div>
-        </div>
-        <div>
-            <h2>📝 常规任务</h2>
-            <div id="regularList" class="task-list"></div>
+    <!-- 登录注册界面 -->
+    <div id="auth-screen">
+        <h1>任务大师</h1>
+        <div class="auth-card">
+            <h2 id="auth-title">登录</h2>
+            <input type="text" id="username" placeholder="用户名">
+            <input type="password" id="password" placeholder="密码">
+            <button class="btn btn-primary" style="width: 100%" onclick="handleAuth()">确定</button>
+            <p style="font-size: 12px; cursor: pointer; color: #4a90e2" onclick="toggleAuthMode()" id="auth-toggle">没有账号？点击注册</p>
+            <button class="btn btn-guest" onclick="loginAsGuest()">游客模式直接进入</button>
         </div>
     </div>
-</div>
+
+    <!-- 主程序界面 -->
+    <div id="main-app">
+        <div class="header">
+            <div>
+                <span id="user-display" style="font-weight: bold;"></span>
+                <input type="color" id="colorPicker" title="更换主题颜色" style="margin-left:15px; vertical-align:middle">
+            </div>
+            <button class="btn btn-logout" onclick="logout()">退出登录</button>
+        </div>
+
+        <div class="container">
+            <!-- 左侧：任务管理 -->
+            <div class="main-content">
+                <div class="card">
+                    <h3>➕ 添加新任务</h3>
+                    <div class="input-group">
+                        <input type="text" id="taskInput" placeholder="任务内容...">
+                        <input type="number" id="weightInput" placeholder="权重(大靠前)" style="max-width: 100px;">
+                        <select id="typeInput">
+                            <option value="daily">每日任务</option>
+                            <option value="regular">常规任务</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="addTask()">添加</button>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div>
+                            <h4>📅 每日任务</h4>
+                            <div id="dailyList"></div>
+                        </div>
+                        <div>
+                            <h4>📝 常规任务</h4>
+                            <div id="regularList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：完成历史 -->
+            <div class="sidebar">
+                <div class="card">
+                    <h3>✅ 完成历史 (最近7天)</h3>
+                    <div id="historyList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
 
 <script>
-    let tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
-    let themeColor = localStorage.getItem('themeColor') || '#4a90e2';
+    // --- 数据管理 ---
+    let currentUser = null; 
+    let isGuest = false;
+    let authMode = 'login'; // 'login' or 'register'
 
-    // 初始化
-    window.onload = () => {
-        applyTheme(themeColor);
-        document.getElementById('colorPicker').value = themeColor;
-        renderTasks();
-    };
-
-    // 颜色调整
-    document.getElementById('colorPicker').addEventListener('input', (e) => {
-        applyTheme(e.target.value);
-    });
-
-    function applyTheme(color) {
-        document.documentElement.style.setProperty('--primary-color', color);
-        localStorage.setItem('themeColor', color);
+    // 获取当前用户的所有数据
+    function getData() {
+        const key = isGuest ? 'guest_data' : `user_data_${currentUser}`;
+        const defaultData = { tasks: [], history: [], theme: '#4a90e2' };
+        return JSON.parse(localStorage.getItem(key)) || defaultData;
     }
 
-    // 添加任务
+    function saveData(data) {
+        const key = isGuest ? 'guest_data' : `user_data_${currentUser}`;
+        localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    // --- 账号逻辑 ---
+    function toggleAuthMode() {
+        authMode = (authMode === 'login' ? 'register' : 'login');
+        document.getElementById('auth-title').innerText = (authMode === 'login' ? '登录' : '注册账号');
+        document.getElementById('auth-toggle').innerText = (authMode === 'login' ? '没有账号？点击注册' : '已有账号？点击登录');
+    }
+
+    function handleAuth() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        if(!u || !p) return alert("请输入完整信息");
+
+        let users = JSON.parse(localStorage.getItem('app_users')) || {};
+
+        if(authMode === 'register') {
+            if(users[u]) return alert("用户名已存在");
+            users[u] = p;
+            localStorage.setItem('app_users', JSON.stringify(users));
+            alert("注册成功，请登录");
+            toggleAuthMode();
+        } else {
+            if(users[u] === p) {
+                login(u, false);
+            } else {
+                alert("用户名或密码错误");
+            }
+        }
+    }
+
+    function loginAsGuest() { login('游客', true); }
+
+    function login(username, guestFlag) {
+        currentUser = username;
+        isGuest = guestFlag;
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('user-display').innerText = `当前用户: ${username}`;
+        
+        const data = getData();
+        applyTheme(data.theme);
+        document.getElementById('colorPicker').value = data.theme;
+        render();
+    }
+
+    function logout() {
+        location.reload(); // 简单粗暴的退出方式
+    }
+
+    // --- 任务逻辑 ---
     function addTask() {
         const text = document.getElementById('taskInput').value;
         const weight = parseInt(document.getElementById('weightInput').value) || 0;
         const type = document.getElementById('typeInput').value;
+        if (!text) return;
 
-        if (!text) return alert("请输入内容");
-
-        const newTask = {
-            id: Date.now(),
-            text: text,
-            weight: weight,
-            type: type
-        };
-
-        tasks.push(newTask);
-        saveAndRender();
+        const data = getData();
+        data.tasks.push({ id: Date.now(), text, weight, type });
+        saveData(data);
+        render();
         document.getElementById('taskInput').value = '';
-        document.getElementById('weightInput').value = '';
     }
 
-    // 删除任务
     function deleteTask(id) {
-        tasks = tasks.filter(t => t.id !== id);
-        saveAndRender();
+        const data = getData();
+        data.tasks = data.tasks.filter(t => t.id !== id);
+        saveData(data);
+        render();
     }
 
-    // 修改任务
-    function editTask(id) {
-        const task = tasks.find(t => t.id === id);
-        const newText = prompt("修改任务内容", task.text);
-        const newWeight = prompt("修改权重", task.weight);
+    function completeTask(id) {
+        const data = getData();
+        const taskIndex = data.tasks.findIndex(t => t.id === id);
+        const task = data.tasks.splice(taskIndex, 1)[0];
         
-        if (newText !== null) task.text = newText;
-        if (newWeight !== null) task.weight = parseInt(newWeight) || 0;
+        // 添加到历史，记录当前时间
+        const now = new Date();
+        data.history.unshift({
+            text: task.text,
+            doneDate: now.toLocaleDateString(),
+            doneTime: now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+        });
         
-        saveAndRender();
+        saveData(data);
+        render();
     }
 
-    // 保存并刷新界面
-    function saveAndRender() {
-        // 排序：权重从大到小
-        tasks.sort((a, b) => b.weight - a.weight);
-        localStorage.setItem('myTasks', JSON.stringify(tasks));
-        renderTasks();
-    }
-
-    // 渲染列表
-    function renderTasks() {
+    // --- 渲染逻辑 ---
+    function render() {
+        const data = getData();
         const dailyList = document.getElementById('dailyList');
         const regularList = document.getElementById('regularList');
-        
+        const historyList = document.getElementById('historyList');
+
+        // 排序
+        data.tasks.sort((a, b) => b.weight - a.weight);
+
+        // 清空内容
         dailyList.innerHTML = '';
         regularList.innerHTML = '';
+        historyList.innerHTML = '';
 
-        tasks.forEach(task => {
-            const item = document.createElement('div');
-            item.className = 'task-item';
-            item.innerHTML = `
-                <div class="task-info">
-                    ${task.text} <span class="weight-badge">权重: ${task.weight}</span>
-                </div>
-                <div class="actions">
-                    <button class="edit-btn" onclick="editTask(${task.id})">改</button>
-                    <button class="delete-btn" onclick="deleteTask(${task.id})">删</button>
+        // 渲染进行中任务
+        data.tasks.forEach(task => {
+            const html = `
+                <div class="task-item">
+                    <div>
+                        <strong>${task.text}</strong>
+                        <span class="weight-tag">权重 ${task.weight}</span>
+                    </div>
+                    <div>
+                        <button class="btn btn-done" onclick="completeTask(${task.id})">完成</button>
+                        <button class="btn" style="color:red" onclick="deleteTask(${task.id})">×</button>
+                    </div>
                 </div>
             `;
+            if (task.type === 'daily') dailyList.innerHTML += html;
+            else regularList.innerHTML += html;
+        });
 
-            if (task.type === 'daily') {
-                dailyList.appendChild(item);
-            } else {
-                regularList.appendChild(item);
+        // 渲染历史记录（按日期分组展示）
+        let lastDate = "";
+        data.history.slice(0, 50).forEach(item => { // 只显示最近50条
+            if (item.doneDate !== lastDate) {
+                lastDate = item.doneDate;
+                historyList.innerHTML += `<div class="history-date">${item.doneDate}</div>`;
             }
+            historyList.innerHTML += `<div class="history-item">✓ ${item.text} <span style="font-size:10px; opacity:0.6">(${item.doneTime})</span></div>`;
         });
     }
-</script>
 
+    // --- 主题控制 ---
+    document.getElementById('colorPicker').addEventListener('input', (e) => {
+        applyTheme(e.target.value);
+        const data = getData();
+        data.theme = e.target.value;
+        saveData(data);
+    });
+
+    function applyTheme(color) {
+        document.documentElement.style.setProperty('--primary-color', color);
+    }
+</script>
 </body>
 </html>
